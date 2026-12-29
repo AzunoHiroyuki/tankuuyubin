@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<title>淡空郵便</title>
+<meta name="claude:search" content="複葉機の郵便機を操縦し、電線や看板、岩のアーチ、風車などの障害物を高速でよけながら任務をこなしてゴールを目指す3Dフライトゲーム。空の見えない巨大な街を抜けて島へ出て、地図を見ながら6人の子を救出し夜の港へ帰る物語(顔つきの無線画面で会話が進む)と、単独で飛べる四つの空路があり、淡い色とインク線のアニメ調で描かれる。キーボード、マウス、タッチで遊べる。Biplane obstacle flying game, cel-shaded, Star Fox style rail flight.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Antique+B1&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap">
+<style>
+:root{color-scheme:light;--ink:#1d3b45;--paper:#f6ead0;--red:#d95f4c;--teal:#4f8791;--deep:#234a56}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden;background:#97bdbd;color:var(--ink);font:500 16px/1.55 "Zen Kaku Gothic New","Yu Gothic","Hiragino Sans",sans-serif;overscroll-behavior:none;-webkit-user-select:none;user-select:none}
+#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:0}
+h1,h2,strong,#got,#msg,#fly{font-family:"Shippori Antique B1","Yu Gothic","Hiragino Sans",sans-serif;font-weight:400}
+h1,h2,p,ul,dl,dd{margin:0;padding:0}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;min-height:44px;touch-action:manipulation}
+button:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-offset:3px}
+#load{position:fixed;inset:0;display:grid;place-items:center;background:var(--paper);padding:24px;z-index:9}
+.panel{position:fixed;display:none}
+.main{background:var(--red);color:#fff8e8;font-size:19px;padding:10px 30px;border-radius:3px;box-shadow:0 4px 0 #a8402f}
+.main:hover{background:#e26a56}.main:active{transform:translateY(3px);box-shadow:0 1px 0 #a8402f}
+.sub{padding:8px 16px;border-radius:3px;font-weight:700;background:#fff8e8;box-shadow:inset 0 0 0 2px var(--deep)}
+.sub:hover{background:#e6eee4}
+
+/* 表紙 */
+#title{inset:0 auto 0 0;width:min(430px,100%);background:var(--paper);padding:clamp(18px,4vh,44px) clamp(20px,3vw,38px);flex-direction:column;justify-content:center;gap:clamp(10px,2vh,20px);overflow-y:auto;box-shadow:6px 0 0 var(--red),12px 0 0 var(--paper),18px 0 0 var(--teal)}
+[data-mode=title] #title{display:flex}
+h1{font-size:clamp(40px,7.4vh,60px);line-height:1.05;color:var(--deep)}
+#tickets{display:grid;gap:9px;grid-template-columns:repeat(2,minmax(0,1fr))}.lead{font-weight:900;font-size:15px;margin-top:6px}[hidden]{display:none!important}
+#tickets button{display:grid;grid-template-columns:minmax(0,1fr) auto;text-align:left;padding:9px 14px;background:#dfe6d6;border-radius:3px;line-height:1.4;column-gap:10px}
+#tickets button:hover{background:#d0dfd6}
+#tickets button[aria-pressed=true]{background:var(--deep);color:#fdf4df}
+#tickets strong{font-size:20px;grid-column:1/-1}#tickets span{font-size:14px;grid-column:1/-1}#tickets em{font-style:normal;font-size:13px;opacity:.85;grid-column:1/-1}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.keys{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 14px;font-size:14px;line-height:1.5}.keys dt{font-weight:900}
+.finger{display:none;font-size:14px}
+label{display:flex;gap:8px;align-items:center;font-size:14px;min-height:32px;cursor:pointer}input{width:20px;height:20px;accent-color:var(--red)}
+
+/* 計器 */
+#hud{position:fixed;inset:0;pointer-events:none;display:none;color:#fffaea;--sh:0 0 3px #1d3b45,0 1px 3px #1d3b45,0 0 10px #1d3b4599}
+[data-mode=play] #hud,[data-mode=pause] #hud{display:block}
+#hud>*{position:absolute;text-shadow:var(--sh)}
+#count{left:20px;top:14px;display:flex;align-items:baseline;gap:7px;font-weight:700}#got{font-size:44px;line-height:1}#count.ok #got{color:#ffd59b}
+#count.pop #got{animation:pop .35s}@keyframes pop{40%{transform:scale(1.4)}}
+#track{left:50%;top:28px;width:min(38vw,460px);height:6px;margin-left:calc(min(38vw,460px)/-2);background:#1d3b4580;border-radius:3px}
+#fill{height:100%;background:var(--paper);border-radius:3px}#track i{position:absolute;top:-4px;width:4px;height:14px;background:#f0a48c;margin-left:-2px}
+#pin{position:absolute;top:-9px;width:24px;height:24px;margin-left:-12px;background:var(--red);border:3px solid var(--paper);border-radius:50%}
+#right{right:20px;top:14px;display:flex;gap:12px;align-items:center}
+#hp{display:flex;gap:5px;flex-wrap:wrap}#hp i{width:15px;height:24px;background:var(--red);border:2px solid var(--paper);border-radius:3px}#hp i.off{background:#1d3b4566;opacity:.6}
+#pz{pointer-events:auto;width:44px;background:#1d3b4599;border-radius:3px;font-weight:900;color:#fffaea}
+#gauge{left:20px;bottom:20px;width:min(240px,40vw);font-weight:700;font-size:14px}#gauge b{font-size:24px;font-weight:900}
+
+#msg{left:16px;right:16px;top:17%;text-align:center;text-wrap:balance;word-break:auto-phrase;font-size:clamp(19px,2.6vw,27px);opacity:0;transition:opacity .2s}#msg.show{opacity:1}#msg.big{font-size:clamp(25px,4.6vw,44px)}
+#lock{left:-25px;top:-25px;width:50px;height:50px;display:none;border:3px solid #ffb48c;border-radius:50%;box-shadow:0 0 0 2px #1d3b4588,inset 0 0 0 2px #1d3b4588}
+#pads{display:none;right:14px;bottom:18px;gap:10px;grid-template-columns:repeat(2,82px)}
+.touch #pads{display:grid}#pads button{pointer-events:auto;height:74px;border-radius:50%;background:#1d3b4590;border:3px solid var(--paper);color:#fffaea;font-weight:900;font-size:15px;touch-action:none}#pads button:active{background:var(--red)}
+#pads [data-hold=fire],#pads [data-hold=loop]{display:none}.free #pads [data-hold=loop]{display:block}.flare #pads [data-hold=fire]{display:block;grid-column:2}
+
+/* 途中の画面 */
+.card{inset:0;place-items:center;background:#1d3b4566;padding:16px;overflow:auto}
+.card>div{background:var(--paper);padding:26px 30px;width:min(480px,100%);display:grid;gap:16px;border-radius:4px;box-shadow:0 0 0 5px var(--paper),0 0 0 8px var(--red)}
+[data-mode=pause] #pause,[data-mode=crash] #crash,[data-mode=result] #result{display:grid}
+h2{font-size:36px;line-height:1.1;color:var(--deep)}
+#marks{display:flex;gap:10px;list-style:none;font-size:14px;font-weight:700;text-align:center;justify-content:space-between}#marks li{flex:1;opacity:.5}
+#marks b{display:grid;place-items:center;width:66px;height:66px;margin:0 auto 6px;border:3px dashed var(--teal);border-radius:50%;font-size:26px}
+#marks .on{opacity:1}#marks .on b{border:4px double var(--red);color:var(--red);transform:rotate(-12deg)}
+#rD{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}#rD dt{font-size:13px}#rD dd{font-weight:900;font-size:17px}
+@media(max-width:760px){
+ #title{inset:auto 0 0 0;width:100%;max-height:78%;justify-content:flex-start;gap:10px;padding:16px 18px;box-shadow:0 -6px 0 var(--red),0 -12px 0 var(--paper),0 -18px 0 var(--teal)}
+ h1{font-size:38px}#sub{font-size:14px}#tickets button{padding:6px 12px}#tickets strong{font-size:18px}#rD{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .keys{display:none}.finger{display:block}.free #gauge .alt,.climb #gauge .alt{display:block;margin-left:-1em}
+ #track{top:72px;width:calc(100% - 64px);left:32px;margin:0}.touch #gauge{width:38vw}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* 物語 */
+#white{position:fixed;inset:0;background:#fffaf0;opacity:0;pointer-events:none;z-index:5}
+#tale{inset:0;cursor:pointer}[data-mode=tale] #tale{display:block}
+#radio{position:fixed;z-index:4;left:276px;right:216px;bottom:18px;max-width:620px;margin:auto;display:flex;gap:16px;align-items:stretch;padding:10px;background:#1c3a47f2;border:3px solid var(--paper);border-radius:12px 12px 12px 4px;box-shadow:0 0 0 3px #1c3a47;color:#fffaea;pointer-events:none;visibility:hidden;opacity:0;transform:translateY(14px);transition:opacity .16s,transform .16s,visibility .16s}
+[data-mode=play] #radio.on,[data-mode=tale] #radio.on{visibility:visible;opacity:1;transform:none}
+[data-mode=tale] #radio{left:20px;right:20px;bottom:max(6vh,22px);max-width:740px}
+#scr{position:relative;flex:none;width:124px;height:120px;overflow:hidden;border-radius:9px;background:#d3ebe2;box-shadow:0 0 0 3px #0f2731,inset 0 0 18px #2d6a6a88}[data-mode=tale] #scr{width:158px;height:153px}
+#face{position:absolute;inset:0;mix-blend-mode:multiply}#face>*{display:block;width:100%;height:100%;object-fit:cover}
+#face .open{display:none}.talk #face .open{animation:mo .24s steps(1) infinite;display:block}.talk #face .shut{animation:mo .24s steps(1) -.12s infinite}@keyframes mo{50%{opacity:0}}
+#scr::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(#17404a2e 0 1.5px,#0000 1.5px 4px),linear-gradient(120deg,#ffffff55,#fff0 34%)}
+#snow{position:absolute;inset:0;width:100%;height:100%;opacity:0;image-rendering:pixelated}
+#rBody{flex:1;display:flex;flex-direction:column;gap:4px}#rBody>div{display:flex;align-items:baseline;gap:10px}#rName{font:400 20px "Shippori Antique B1","Yu Gothic",sans-serif;color:#ffcfa8}#rFrom{font-size:13px;opacity:.8}
+#sig{margin-left:auto;display:flex;gap:3px;align-items:flex-end}#sig i{width:4px;height:6px;background:#8fd0c4}#sig i:nth-child(2){height:10px}#sig i:nth-child(3){height:14px}#sig i:nth-child(4){height:18px;opacity:.35}
+#rText{font-weight:700;font-size:18px;line-height:1.55;min-height:3.1em;word-break:auto-phrase}[data-mode=tale] #rText{font-size:21px}
+#rLive{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(max-width:940px){#radio{left:16px;right:216px;bottom:112px}}
+@media(max-width:760px){#radio{left:12px;right:12px;bottom:122px;gap:11px;padding:8px}#scr,[data-mode=tale] #scr{width:92px;height:89px}#rText,[data-mode=tale] #rText{font-size:16px}#rName{font-size:18px}.free #mini{width:112px;height:112px;top:72px;bottom:auto;right:14px}}
+#black{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none}#lost{inset:0;place-items:center;padding:20px;color:#f3ecda}[data-mode=lost] #lost{display:grid;animation:endIn 1.6s both}#lost>div{width:min(560px,100%);display:grid;gap:20px;justify-items:center;text-align:center}#lost h2{color:#f3ecda;font-size:clamp(30px,5.4vw,50px);line-height:1.25;text-wrap:balance}#lost p{line-height:1.8;word-break:auto-phrase}#lost .row{justify-content:center}#lost .sub{background:none;color:#f3ecda;box-shadow:0 0 0 2px #8d8676}#lost .sub:hover{background:#ffffff1f}
+#end{inset:0;text-align:center;color:#fffaea}[data-mode=ending] #end{display:block}#end h2{position:absolute;left:16px;right:16px;top:15%;color:#fffaea;font-size:clamp(34px,6.4vw,76px);line-height:1.15;text-wrap:balance;text-shadow:0 2px 0 #1b2f66,0 0 26px #14245acc;opacity:0;transform:translateY(14px);transition:opacity 2.6s,transform 2.6s cubic-bezier(.2,.7,.2,1)}#end.a h2{opacity:1;transform:none}
+#endB{position:absolute;right:18px;top:16px;background:#16264a99;color:#fffaea;padding:8px 18px;border-radius:3px;font-weight:700}#end.b #endB{right:auto;top:auto;left:50%;bottom:max(7vh,28px);transform:translateX(-50%);background:#fffaea;color:#16264a;padding:12px 26px;font-size:17px;animation:endIn 1s both}@keyframes endIn{from{opacity:0}}
+#skip{position:absolute;right:18px;top:16px;background:#16264a99;color:#fffaea;padding:8px 18px;border-radius:3px;font-weight:700}
+/* 迷子の島 */
+#mini,#aim,.alt{display:none}.free #track{display:none}#tl{display:none;position:absolute;left:0;right:0;top:15px;text-align:center;font-size:13px;font-weight:700;white-space:nowrap}.wake #track,.wake #tl{display:block}.wake #fill{background:#8d6cc9}.wake #pin{background:#5b4598}.wake #track.hot #fill{background:#d2402f}
+[data-mode=tale].mark #map{display:grid;pointer-events:none;align-items:start;background:none;padding-top:3vh}.mark #map>div{width:min(520px,94vw,calc(100vh - 280px))}.mark #map .row{display:none}
+.free #mini{display:block;right:20px;bottom:20px;width:180px;height:180px;border-radius:50%;border:4px solid var(--paper);box-shadow:0 0 0 3px var(--deep);pointer-events:auto;cursor:pointer}
+.free #aim,.chase #aim{display:block;left:0;top:0;width:0;height:0;color:#fffaea;font-weight:900;font-size:15px;white-space:nowrap}
+#aim i{position:absolute;left:-13px;top:-13px;width:26px;height:26px;background:var(--c);clip-path:polygon(50% 0,100% 100%,50% 74%,0 100%)}#aim span{position:absolute;top:-38px;transform:translateX(-50%)}
+.alt{white-space:nowrap}.free .alt,.climb .alt{display:inline}[data-mode=map] #hud{display:block}[data-mode=map] #map{display:grid}
+#map>div{width:min(700px,100%,calc(100vh - 130px));gap:12px;padding:18px}#mapC{width:100%;aspect-ratio:1;display:block;cursor:pointer;border-radius:3px}#map .row{justify-content:space-between}#map p{font-size:14px;flex:1 1 200px}
+.touch.free #mini{width:112px;height:112px;top:72px;bottom:auto;right:14px}
+@media(max-height:820px){#title{justify-content:flex-start}h1{font-size:42px}#tickets button{padding:6px 14px}}
+@media(max-width:760px){.free #mini{width:112px;height:112px;top:72px;bottom:auto;right:14px}#hp{width:75px;gap:4px 5px}#hp i{height:17px}.wake #track{top:76px;left:20px;width:calc(100% - 170px)}}
+#rear{position:fixed;z-index:3;right:20px;top:76px;width:264px;height:132px;border-radius:9px;box-shadow:0 0 0 3px var(--paper),0 0 0 6px #1c3a47;pointer-events:none;visibility:hidden}
+#rear.on{visibility:visible}#rear::after{content:"";position:absolute;inset:0;border-radius:9px;background:repeating-linear-gradient(#17404a2e 0 1.5px,#0000 1.5px 4px)}
+#rear span{position:absolute;left:0;top:0;padding:1px 9px 2px;background:#1c3a47;color:#ffcfa8;font-size:13px;font-weight:700;border-radius:8px 0 8px}
+#radio.sec{border-color:#f0a08a}#radio.sec #rName{color:#ffb09a}
+@media(max-width:760px){#rear{right:16px;top:78px;width:156px;height:92px}#msg{top:25%}.free #rear{right:auto;left:16px;top:96px}}
+#title{inset:0;width:auto;max-height:none;background:none;box-shadow:none;overflow:visible;padding:0 clamp(24px,7vw,110px);justify-content:center;align-items:flex-start;gap:clamp(20px,4vh,38px)}
+#title h1{font-size:clamp(68px,11vw,148px);line-height:1;white-space:nowrap;color:var(--deep);-webkit-text-stroke:14px var(--paper);paint-order:stroke fill}#title #fly{font-size:clamp(21px,2vw,26px);padding:15px 34px}
+#start{display:flex;flex-direction:column;align-items:flex-start;gap:14px}#title #cont{font-size:15px;padding:9px 18px}
+#pause .keys{margin-top:18px}#pause .finger{margin-top:14px}#pause label{display:block;margin-top:14px}
+@media(max-width:760px){#title{justify-content:flex-end;align-items:center;padding:0 16px max(11vh,64px)}#start{align-items:center}#title h1{font-size:min(20vw,110px);-webkit-text-stroke-width:10px}}
+</style></head>
+<body data-mode="load">
+<canvas id="view" tabindex="-1" aria-label="複葉機の飛行画面"></canvas>
+<div id="load">空の支度をしています…</div>
+
+<div id="hud">
+ <div id="count"><span id="got">0</span><span id="need"></span><span id="unit"></span></div>
+ <div id="track"><div id="fill"></div><i id="ck1"></i><i id="ck2"></i><span id="pin"></span><span id="tl">主が世界をのみこむまで</span></div>
+ <div id="right"><div id="hp" role="img"></div><button id="pz" aria-label="一時停止">II</button></div>
+ <div id="msg" role="status"></div><div id="lock"></div>
+ <canvas id="mini" width="360" height="360" role="button" aria-label="地図をひらく"></canvas><div id="aim"><i></i><span></span></div>
+ <div id="gauge"><b id="spd">0</b> km/h<span class="alt">　高度 <b id="alt">0</b> m</span></div>
+ <div id="pads"><button data-hold="boost">加速</button><button data-hold="bk" id="bkB">傾ける</button><button data-hold="loop">宙返り</button><button data-hold="fire">信号弾</button></div>
+</div>
+
+<section id="title" class="panel">
+ <h1>淡空郵便</h1>
+ <div id="start"><button id="fly" class="main">物語をはじめる</button><button id="cont" class="sub" hidden></button></div>
+ <div id="tickets" hidden></div>
+</section>
+
+<div id="rear" aria-hidden="true"><span>後方</span></div>
+<div id="radio"><div id="scr"><div id="face"></div><canvas id="snow" width="56" height="54"></canvas></div><div id="rBody"><div><span id="rName"></span><span id="rFrom"></span><span id="sig" aria-hidden="true"><i></i><i></i><i></i><i></i></span></div><p id="rText" aria-hidden="true"></p></div><span id="rLive" role="status"></span></div>
+<section id="tale" class="panel"><button id="skip">とばす</button></section>
+<section id="end" class="panel" aria-label="エンディング"><h2 lang="en">Thank you for playing</h2><button id="endB">とばす</button></section>
+<div id="white"></div>
+<section id="map" class="panel card"><div><canvas id="mapC" aria-label="島の地図"></canvas><div class="row"><p id="mapT">子の印を押すと、画面の矢印がその子を案内します。</p><button id="mapGo" class="main">飛行にもどる</button></div></div></section>
+<section id="pause" class="panel card"><div><h2>ひと休み</h2><div class="row"><button id="resume" class="main">つづける</button><button class="sub restart">最初から</button><button class="sub home">タイトルへ</button><button class="sub mute"></button></div><dl class="keys"><dt>移動</dt><dd>方向キー / マウス / ドラッグ</dd><dt>宙返り</dt><dd>方向キー＋A(第4幕と迷子の島)</dd><dt>加速</dt><dd>Space / 左クリック(押しているあいだ、ずっと)</dd><dt>傾ける</dt><dd>Shift / Q・E / 右クリック</dd><dt>第4幕</dt><dd>Shiftで減速、Q・Eで急旋回、Nで地図</dd><dt>停止・音</dt><dd>P・M</dd></dl><p class="finger">画面をドラッグして操縦。宙返りは、ドラッグしながら右下の「宙返り」を押します。</p><label for="inv"><input type="checkbox" id="inv">上下の操作を反転する</label></div></section>
+<div id="black"></div>
+<section id="lost" class="panel"><div><h2>世界は、のみこまれた</h2><p id="loP"></p><div class="row"><button id="retry2" class="main">もう一度挑む</button><button class="sub restart">第4幕の最初から</button><button class="sub home">タイトルへ</button></div></div></section>
+<section id="crash" class="panel card"><div><h2 id="crT">不時着</h2><p id="crP"></p><div class="row"><button id="retry" class="main">再開する</button><button class="sub restart">最初から</button><button class="sub home">タイトルへ</button></div></div></section>
+<section id="result" class="panel card"><div><h2 id="rT"></h2><p id="rS"></p><ul id="marks"></ul><dl id="rD"></dl><div class="row"><button id="next" class="main">次の空路へ</button><button id="again" class="sub">もう一度</button><button class="sub home">タイトルへ</button></div></div></section>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.min.js"></script>
+<script src="js/render.js"></script>
+<script src="js/folk.js"></script>
+<script src="js/world.js"></script>
+<script src="js/isle.js"></script>
+<script src="js/gorge.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/radio.js"></script>
+<script src="js/pirates.js"></script>
+<script src="js/rush.js"></script>
+<script src="js/wake.js"></script>
+<script src="js/game.js"></script>
+</body></html>
